@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Réveillon 2027</title>
+<meta name="claude:search" content="Página de Ano Novo 2027 com fogos de artifício sobre o mar, contagem regressiva até a meia-noite e mensagens variadas. Toque no céu para soltar fogos.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,900&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:inherit;margin:0}
+html,body{height:100%}
+body{background:linear-gradient(#070b2a 0%,#1b2466 68%,#062a3f 68%,#021018 100%) fixed;color:#fdfaf0;font-family:Fraunces,Georgia,serif;overflow:hidden;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
+main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:16px;pointer-events:none}
+h1{font-size:clamp(5rem,26vw,15rem);font-weight:900;line-height:.95;color:#ffe29a;text-shadow:0 0 40px #ffb83077}
+#tempo{font-size:clamp(1.2rem,4.5vw,2rem);font-variant-numeric:tabular-nums}
+#msg{max-width:30ch;min-height:4.5em;font-size:clamp(1.1rem,3.8vw,1.6rem);line-height:1.5;transition:opacity .5s}
+div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{pointer-events:auto;font:inherit;padding:12px 20px;border-radius:99px;border:1px solid #fdfaf0;background:#02101899;color:#fdfaf0;cursor:pointer}
+button:first-child{background:#fdfaf0;color:#070b2a}
+button:focus-visible{outline:3px solid #ffe29a;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <p id="tempo"></p>
+  <h1>2027</h1>
+  <p id="msg" aria-live="polite"></p>
+  <div>
+    <button id="outra">Outra mensagem</button>
+    <button id="show">Soltar show de fogos</button>
+    <button id="som" aria-pressed="false">Ligar som</button>
+  </div>
+</main>
+<script>
+const msgs=[
+ "Que 2027 chegue leve, com saúde, paz e muitos motivos para sorrir.",
+ "365 páginas em branco. Escreva uma história bonita.",
+ "Que não falte amor na mesa nem abraço apertado na virada.",
+ "Pule as sete ondas e faça um pedido para cada uma.",
+ "Que os boletos sejam pequenos e as férias sejam grandes.",
+ "Que seus planos saiam do papel e ganhem o mundo.",
+ "Coragem para recomeçar e calma para aproveitar o caminho.",
+ "Meta para 2027: ser feliz sem precisar de motivo.",
+ "Obrigado por fazer parte do ano que passou. Vamos juntos para o próximo!",
+ "Que a lentilha traga fartura e a roupa branca traga paz."
+];
+const msg=document.getElementById('msg'),tempo=document.getElementById('tempo');
+let i=0,timer;
+msg.textContent=msgs[0];
+function proxima(){
+  msg.style.opacity=0;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{i=(i+1)%msgs.length;msg.textContent=msgs[i];msg.style.opacity=1},500);
+}
+setInterval(proxima,6000);
+
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,parts=[],rojoes=[];
+function tamanho(){W=c.width=innerWidth;H=c.height=innerHeight}
+tamanho();addEventListener('resize',tamanho);
+const rand=(a,b)=>a+Math.random()*(b-a);
+function lancar(tx=rand(W*.1,W*.9),ty=rand(H*.08,H*.45)){
+  rojoes.push({x:tx,y:H*.68,ty,h:rand(0,360)});
+  assobio();
+}
+let audio,ligado=false,chiado;
+function volume(no,t,v,dur){
+  const g=audio.createGain();
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  no.connect(g).connect(audio.destination);
+}
+function assobio(){
+  if(!ligado)return;
+  const t=audio.currentTime,o=audio.createOscillator();
+  o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1500,t+.5);
+  volume(o,t,.04,.5);o.start(t);o.stop(t+.5);
+}
+function ruido(t,tipo,freq,v,dur){
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter();
+  s.buffer=chiado;f.type=tipo;f.frequency.value=freq;s.connect(f);
+  volume(f,t,v,dur);s.start(t,Math.random(),dur);
+}
+function estouro(){
+  if(!ligado)return;
+  const t=audio.currentTime;
+  ruido(t,'lowpass',rand(300,900),.6,.9);
+  for(let k=0;k<14;k++)ruido(t+rand(.15,1),'highpass',3000,.12,.04);
+}
+function explodir(r){
+  estouro();
+  const anel=Math.random()<.3,n=90;
+  for(let k=0;k<n;k++){
+    const a=k/n*Math.PI*2,v=anel?4:rand(.5,5.5);
+    parts.push({x:r.x,y:r.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,h:r.h+rand(-20,20)});
+  }
+}
+function show(n=14){for(let k=0;k<n;k++)setTimeout(lancar,k*220)}
+function risco(px,py,vx,vy,cor){
+  x.strokeStyle=cor;x.lineWidth=2.5;
+  x.beginPath();x.moveTo(px,py);x.lineTo(px-vx*3,py-vy*3);x.stroke();
+}
+function quadro(){
+  x.clearRect(0,0,W,H);
+  rojoes=rojoes.filter(r=>{
+    r.y-=9;risco(r.x,r.y,0,-6,'#ffe29a');
+    if(r.y<=r.ty){explodir(r);return false}
+    return true;
+  });
+  parts=parts.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.05;p.v-=.012;
+    if(p.v<=0)return false;
+    const cor=`hsla(${p.h},100%,68%,${p.v})`;
+    risco(p.x,p.y,p.vx,p.vy,cor);
+    const reflexo=H*.68+(H*.68-p.y)*.35;
+    if(p.y<H*.68){x.fillStyle=`hsla(${p.h},100%,65%,${p.v*.25})`;x.fillRect(p.x-5+Math.sin(reflexo/5+Date.now()/200)*4,reflexo,10,2)}
+    return true;
+  });
+  requestAnimationFrame(quadro);
+}
+quadro();
+
+const virada=new Date(2027,0,1).getTime();
+let faltava=virada>Date.now();
+function contar(){
+  const s=Math.ceil((virada-Date.now())/1000);
+  if(s>0){
+    const h=Math.floor(s/3600),m=Math.floor(s%3600/60),d=n=>String(n).padStart(2,'0');
+    tempo.textContent=`Faltam ${d(h)}h ${d(m)}min ${d(s%60)}s para`;
+  }else{
+    tempo.textContent='Feliz Ano Novo!';
+    if(faltava){faltava=false;show(40)}
+  }
+}
+contar();setInterval(contar,250);
+
+c.addEventListener('pointerdown',e=>lancar(e.clientX,Math.min(e.clientY,H*.6)));
+document.getElementById('outra').onclick=proxima;
+document.getElementById('show').onclick=()=>show();
+document.getElementById('som').onclick=e=>{
+  if(!audio){
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    chiado=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate);
+    const dados=chiado.getChannelData(0);
+    for(let k=0;k<dados.length;k++)dados[k]=Math.random()*2-1;
+  }
+  audio.resume();
+  ligado=!ligado;
+  e.target.textContent=ligado?'Desligar som':'Ligar som';
+  e.target.setAttribute('aria-pressed',ligado);
+  if(ligado)lancar();
+};
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){show(5);setInterval(lancar,1100)}
+</script>
+</body>
+</html>
